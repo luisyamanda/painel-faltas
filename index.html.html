@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Ausências · G3 Telecom · Junho/2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0b141a; --panel:#0f1c24; --panel2:#13242e; --line:#1d3340;
+    --ink:#e8f1f4; --muted:#5e7882; --soft:#cdddE2;
+    --blue:#2c5e8f; --blue2:#5aa9ff; --teal:#1d8c7c;
+    --gold:#f7b733; --gold2:#9c7220; --red:#8f2f2f; --red2:#ff5d5d;
+    --shadow:0 4px 20px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:linear-gradient(160deg,#0b141a,#0f1c24);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;padding:28px;min-height:100vh}
+  .wrap{max-width:1280px;margin:0 auto}
+  header{margin-bottom:24px;border-bottom:1px solid var(--line);padding-bottom:18px}
+  h1{font-size:26px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:12px}
+  h1 .dot{width:12px;height:12px;border-radius:50%;background:var(--red2);box-shadow:0 0 12px var(--red2)}
+  .sub{color:var(--muted);font-size:14px;margin-top:6px}
+  h2{font-size:15px;font-weight:600;color:var(--soft);margin-bottom:14px;
+    text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center;gap:8px}
+  h2::before{content:"";width:4px;height:16px;background:var(--blue2);border-radius:2px}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:26px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+    box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .kpi::after{content:"";position:absolute;right:-20px;top:-20px;width:70px;height:70px;
+    border-radius:50%;background:radial-gradient(circle,rgba(90,169,255,.12),transparent 70%)}
+  .kpi .v{font-size:34px;font-weight:700;line-height:1}
+  .kpi .l{color:var(--muted);font-size:12.5px;margin-top:8px;text-transform:uppercase;letter-spacing:.6px}
+  .kpi.red .v{color:var(--red2)} .kpi.gold .v{color:var(--gold)} .kpi.teal .v{color:var(--teal)}
+  .kpi.blue .v{color:var(--blue2)}
+
+  .filters{background:var(--panel2);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;margin-bottom:26px;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end}
+  .fgroup{display:flex;flex-direction:column;gap:6px}
+  .fgroup label{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+  select,input[type=text]{background:var(--bg);color:var(--ink);border:1px solid var(--line);
+    border-radius:9px;padding:9px 12px;font-size:13.5px;min-width:170px;outline:none}
+  select:focus,input:focus{border-color:var(--blue2)}
+  .btn{background:var(--blue);color:#fff;border:none;border-radius:9px;padding:9px 18px;
+    font-size:13px;cursor:pointer;font-weight:600;transition:.2s}
+  .btn:hover{background:var(--blue2);color:#06121a}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .btn.ghost:hover{border-color:var(--red2);color:var(--red2)}
+
+  .grid{display:grid;gap:18px;margin-bottom:18px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:1.4fr 1fr 1fr}
+  @media(max-width:980px){.g2,.g3{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:20px;box-shadow:var(--shadow)}
+  .chartbox{position:relative;height:280px}
+  .chartbox.tall{height:330px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.7px;
+    cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
+  th:hover{color:var(--blue2)}
+  tbody tr:hover{background:var(--panel2)}
+  .tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+  .t-falta{background:rgba(255,93,93,.15);color:var(--red2)}
+  .t-atraso{background:rgba(247,183,51,.15);color:var(--gold)}
+  .t-susp{background:rgba(143,47,47,.35);color:#ffb0b0}
+  .badge{background:var(--red);color:#fff;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:700;margin-left:6px}
+  .scroll{max-height:430px;overflow:auto}
+  .reinc td{font-weight:600}
+  .reinc{background:rgba(143,47,47,.08)}
+  .alert{background:linear-gradient(135deg,rgba(143,47,47,.18),rgba(15,28,36,.4));
+    border:1px solid rgba(255,93,93,.3);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+  .alert h3{font-size:14px;color:var(--red2);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px}
+  .alert ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+  .alert li{font-size:13.5px;color:var(--soft);padding-left:18px;position:relative}
+  .alert li::before{content:"▸";position:absolute;left:0;color:var(--red2)}
+  .alert strong{color:#fff}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+  .empty{text-align:center;color:var(--muted);padding:40px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="dot"></span>Painel de Ausências &amp; Recorrência</h1>
+    <div class="sub">G3 Telecom · Junho/2026 · Relatório de faltas, atrasos e suspensões — visão do Analista de Ponto</div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="alert" id="alertBox"></div>
+
+  <div class="filters">
+    <div class="fgroup">
+      <label>Setor / Área</label>
+      <select id="fSetor"></select>
+    </div>
+    <div class="fgroup">
+      <label>Tipo de ocorrência</label>
+      <select id="fTipo"></select>
+    </div>
+    <div class="fgroup">
+      <label>Dia da semana</label>
+      <select id="fDia"></select>
+    </div>
+    <div class="fgroup">
+      <label>Buscar colaborador</label>
+      <input type="text" id="fNome" placeholder="Nome ou código...">
+    </div>
+    <button class="btn ghost" id="btnReset">Limpar filtros</button>
+  </div>
+
+  <div class="grid g3">
+    <div class="card">
+      <h2>Faltas por setor</h2>
+      <div class="chartbox tall"><canvas id="cSetor"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Por dia da semana</h2>
+      <div class="chartbox tall"><canvas id="cDia"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Por tipo</h2>
+      <div class="chartbox tall"><canvas id="cTipo"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h2>Ranking de recorrência (colaboradores)</h2>
+      <div class="scroll"><table id="tRank">
+        <thead><tr><th>#</th><th>Colaborador</th><th>Setor</th><th>Ocorr.</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Ocorrências por setor &amp; tipo</h2>
+      <div class="chartbox tall"><canvas id="cStack"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Detalhamento por colaborador e data <span id="cnt" class="badge"></span></h2>
+    <div class="scroll"><table id="tDet">
+      <thead><tr>
+        <th data-k="codigo">Código</th><th data-k="nome">Colaborador</th>
+        <th data-k="setor">Setor</th><th data-k="cargo">Cargo</th>
+        <th data-k="data">Data</th><th data-k="dia">Dia</th><th data-k="tipo">Ocorrência</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+
+  <footer>Gerado a partir de <em>Faltas_junho_9.xls</em> · 17 ocorrências · período 01–09/Jun/2026 · Estabelecimentos: Matriz &amp; Oeiras/PI</footer>
+</div>
+
+<script>
+const DATA = [
+ {codigo:2232,nome:"ANTHONY GUSTAVO CARDOSO DE MOURA",est:"MATRIZ",setor:"ALMOXARIFADO",cargo:"Auxiliar de Almoxarifado",data:"08/06/2026",dia:"SEG",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:2076,nome:"CRISMARA ALVES DA SILVA SANTOS",est:"MATRIZ",setor:"SAC SUPORTE",cargo:"Aprendiz",data:"08/06/2026",dia:"SEG",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:2471,nome:"VICTOR MANUEL MOURA DA COSTA",est:"MATRIZ",setor:"SAC SUPORTE",cargo:"Atendente",data:"05/06/2026",dia:"SEX",tipo:"ATRASOS/SA - INJUSTIFICADO"},
+ {codigo:2781,nome:"SAMYA SMARYA PIEROTE TEOFILO",est:"MATRIZ",setor:"SAC SUPORTE",cargo:"Atendente",data:"08/06/2026",dia:"SEG",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:2867,nome:"JONAS VITOR FEITOSA SILVA",est:"MATRIZ",setor:"SAC SUPORTE",cargo:"Atendente",data:"02/06/2026",dia:"TER",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:2867,nome:"JONAS VITOR FEITOSA SILVA",est:"MATRIZ",setor:"SAC SUPORTE",cargo:"Atendente",data:"09/06/2026",dia:"TER",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:2877,nome:"HORTENCIA VALERIA MAYANA MORAES DIOGO BACELAR",est:"MATRIZ",setor:"SAC SUPORTE",cargo:"Atendente",data:"06/06/2026",dia:"SÁB",tipo:"ATRASOS/SA - INJUSTIFICADO"},
+ {codigo:2708,nome:"FRANCISCO ORDONIO MORAES SANTOS",est:"OEIRAS/PI",setor:"FINANCEIRO",cargo:"Cobrador",data:"08/06/2026",dia:"SEG",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:2886,nome:"AMANDA SILVA DE MORAIS",est:"MATRIZ",setor:"ATENDIMENTO PRESENCIAL",cargo:"Atendente de Loja",data:"09/06/2026",dia:"TER",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:2694,nome:"NADIA RENATA COSTA SILVA",est:"MATRIZ",setor:"COBRANCA",cargo:"Assistente de Cobrança",data:"05/06/2026",dia:"SEX",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:1931,nome:"ARYADINNI LEAL BARROS SA",est:"MATRIZ",setor:"MARKETING",cargo:"Analista de Marketing",data:"08/06/2026",dia:"SEG",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:691,nome:"RONALDO DE ARAUJO SOUSA",est:"MATRIZ",setor:"OBRAS E EXPANSÃO",cargo:"Eletricista",data:"01/06/2026",dia:"SEG",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:691,nome:"RONALDO DE ARAUJO SOUSA",est:"MATRIZ",setor:"OBRAS E EXPANSÃO",cargo:"Eletricista",data:"05/06/2026",dia:"SEX",tipo:"SUSPENSÃO"},
+ {codigo:2780,nome:"MIQUEIAS DOS SANTOS SILVA",est:"MATRIZ",setor:"RETENÇÃO",cargo:"Atendente",data:"03/06/2026",dia:"QUA",tipo:"ATRASOS/SA - INJUSTIFICADO"},
+ {codigo:1704,nome:"LUDMILLA MARIA DOS SANTOS SALES",est:"MATRIZ",setor:"OUVIDORIA",cargo:"Atendente",data:"08/06/2026",dia:"SEG",tipo:"ATRASOS/SA - INJUSTIFICADO"},
+ {codigo:2538,nome:"IRANILDO DOS SANTOS SILVA",est:"MATRIZ",setor:"OPERAÇÃO EXTERNA",cargo:"Instalador Multiskill",data:"04/06/2026",dia:"QUI",tipo:"FALTA INJUSTIFICADA"},
+ {codigo:2647,nome:"CRISHELSON LUIZ SANTOS OLIVEIRA",est:"MATRIZ",setor:"DESENVOLVIMENTO",cargo:"Aprendiz",data:"08/06/2026",dia:"SEG",tipo:"FALTA INJUSTIFICADA"},
+];
+
+const C={blue:'#5aa9ff',teal:'#1d8c7c',gold:'#f7b733',red:'#ff5d5d',muted:'#5e7882',line:'#1d3340',ink:'#e8f1f4'};
+const DIAORD=['SEG','TER','QUA','QUI','SEX','SÁB','DOM'];
+const tipoTag=t=> t.startsWith('FALTA')?'t-falta':t.startsWith('ATRASOS')?'t-atraso':'t-susp';
+const tipoCor=t=> t.startsWith('FALTA')?C.red:t.startsWith('ATRASOS')?C.gold:'#8f2f2f';
+const short=t=> t.startsWith('FALTA')?'Falta Injust.':t.startsWith('ATRASOS')?'Atraso Injust.':'Suspensão';
+Chart.defaults.color=C.muted; Chart.defaults.borderColor=C.line; Chart.defaults.font.family='Segoe UI';
+
+const $=s=>document.querySelector(s);
+let charts={};
+
+// preencher selects
+function fillSelects(){
+  const setores=[...new Set(DATA.map(d=>d.setor))].sort();
+  const tipos=[...new Set(DATA.map(d=>d.tipo))];
+  const dias=DIAORD.filter(d=>DATA.some(x=>x.dia===d));
+  const opt=(arr,ph)=>'<option value="">'+ph+'</option>'+arr.map(v=>`<option>${v}</option>`).join('');
+  $('#fSetor').innerHTML=opt(setores,'Todos os setores');
+  $('#fTipo').innerHTML=opt(tipos.map(short).filter((v,i,a)=>a.indexOf(v)===i),'Todos os tipos');
+  // store mapping short->full handled at filter
+  $('#fTipo').innerHTML=opt(['Falta Injust.','Atraso Injust.','Suspensão'].filter(s=>tipos.map(short).includes(s)),'Todos os tipos');
+  $('#fDia').innerHTML=opt(dias,'Todos os dias');
+}
+
+function filtered(){
+  const s=$('#fSetor').value, t=$('#fTipo').value, d=$('#fDia').value, n=$('#fNome').value.toLowerCase().trim();
+  return DATA.filter(r=>
+    (!s||r.setor===s)&&(!t||short(r.tipo)===t)&&(!d||r.dia===d)&&
+    (!n||r.nome.toLowerCase().includes(n)||String(r.codigo).includes(n)));
+}
+
+function countBy(rows,key){const m={};rows.forEach(r=>m[r[key]]=(m[r[key]]||0)+1);return m;}
+
+function renderKpis(rows){
+  const colab=new Set(rows.map(r=>r.codigo)).size;
+  const setores=new Set(rows.map(r=>r.setor)).size;
+  const faltas=rows.filter(r=>r.tipo.startsWith('FALTA')).length;
+  const reinc=Object.values(countBy(rows,'codigo')).filter(v=>v>1).length;
+  $('#kpis').innerHTML=`
+    <div class="kpi red"><div class="v">${rows.length}</div><div class="l">Ocorrências</div></div>
+    <div class="kpi blue"><div class="v">${colab}</div><div class="l">Colaboradores</div></div>
+    <div class="kpi teal"><div class="v">${setores}</div><div class="l">Setores afetados</div></div>
+    <div class="kpi gold"><div class="v">${faltas}</div><div class="l">Faltas injustif.</div></div>
+    <div class="kpi red"><div class="v">${reinc}</div><div class="l">Reincidentes</div></div>`;
+}
+
+function renderAlert(){
+  const setor=countBy(DATA,'setor'); const topSetor=Object.entries(setor).sort((a,b)=>b[1]-a[1])[0];
+  const dia=countBy(DATA,'dia'); const topDia=Object.entries(dia).sort((a,b)=>b[1]-a[1])[0];
+  const byCod={}; DATA.forEach(r=>{(byCod[r.codigo]=byCod[r.codigo]||{n:r.nome,c:0,s:r.setor}).c++});
+  const reinc=Object.values(byCod).filter(o=>o.c>1).sort((a,b)=>b.c-a.c);
+  $('#alertBox').innerHTML=`<h3>⚠ Pontos de atenção prioritários</h3><ul>
+    <li>Setor com mais ausências: <strong>${topSetor[0]}</strong> (${topSetor[1]} ocorrências, ${(topSetor[1]/DATA.length*100).toFixed(0)}% do total).</li>
+    <li>Concentração em <strong>${topDia[0]}</strong> — ${topDia[1]} de ${DATA.length} ocorrências caem nesse dia (possível padrão de emenda/início de semana).</li>
+    <li>Reincidentes no período: ${reinc.map(o=>`<strong>${o.n.split(' ').slice(0,2).join(' ')}</strong> (${o.c}×, ${o.s})`).join(' · ')}.</li>
+    <li>1 <strong>suspensão</strong> aplicada (Ronaldo de Araujo Sousa) — acompanhar evolução disciplinar.</li>
+  </ul>`;
+}
+
+function renderRank(rows){
+  const m={}; rows.forEach(r=>{(m[r.codigo]=m[r.codigo]||{nome:r.nome,setor:r.setor,c:0}).c++});
+  const arr=Object.values(m).sort((a,b)=>b.c-a.c);
+  $('#tRank tbody').innerHTML=arr.map((o,i)=>
+    `<tr class="${o.c>1?'reinc':''}"><td>${i+1}</td><td>${o.nome}${o.c>1?'<span class="badge">'+o.c+'×</span>':''}</td><td>${o.setor}</td><td>${o.c}</td></tr>`
+  ).join('')||'<tr><td colspan=4 class="empty">Sem dados.</td></tr>';
+}
+
+function renderTable(rows){
+  $('#cnt').textContent=rows.length;
+  $('#tDet tbody').innerHTML=rows.map(r=>
+    `<tr><td>${r.codigo}</td><td>${r.nome}</td><td>${r.setor}</td><td>${r.cargo}</td>
+     <td>${r.data}</td><td>${r.dia}</td><td><span class="tag ${tipoTag(r.tipo)}">${short(r.tipo)}</span></td></tr>`
+  ).join('')||'<tr><td colspan=7 class="empty">Nenhuma ocorrência com os filtros aplicados.</td></tr>';
+}
+
+function mkChart(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart($('#'+id),cfg);}
+
+function renderCharts(rows){
+  // setor
+  const s=countBy(rows,'setor'); const sk=Object.entries(s).sort((a,b)=>b[1]-a[1]);
+  mkChart('cSetor',{type:'bar',data:{labels:sk.map(x=>x[0]),datasets:[{data:sk.map(x=>x[1]),
+    backgroundColor:C.blue,borderRadius:5}]},options:{indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:C.line},ticks:{stepSize:1}},y:{grid:{display:false},ticks:{font:{size:10}}}},
+    maintainAspectRatio:false}});
+  // dia
+  const dk=DIAORD.filter(d=>rows.some(r=>r.dia===d)); const dc=countBy(rows,'dia');
+  mkChart('cDia',{type:'bar',data:{labels:dk,datasets:[{data:dk.map(d=>dc[d]||0),
+    backgroundColor:dk.map(d=>(dc[d]||0)===Math.max(...dk.map(x=>dc[x]||0))?C.red:C.teal),borderRadius:5}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{grid:{color:C.line},ticks:{stepSize:1}},x:{grid:{display:false}}},maintainAspectRatio:false}});
+  // tipo
+  const tc={}; rows.forEach(r=>{const k=short(r.tipo);tc[k]=(tc[k]||0)+1});
+  const tk=Object.keys(tc);
+  mkChart('cTipo',{type:'doughnut',data:{labels:tk,datasets:[{data:tk.map(k=>tc[k]),
+    backgroundColor:tk.map(k=>k.includes('Falta')?C.red:k.includes('Atraso')?C.gold:'#8f2f2f'),borderColor:'#0f1c24',borderWidth:3}]},
+    options:{plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:12}}},cutout:'62%',maintainAspectRatio:false}});
+  // stack setor x tipo
+  const setores=[...new Set(rows.map(r=>r.setor))];
+  const tipos=['Falta Injust.','Atraso Injust.','Suspensão'];
+  const colors=[C.red,C.gold,'#8f2f2f'];
+  const ds=tipos.map((tp,i)=>({label:tp,backgroundColor:colors[i],borderRadius:4,
+    data:setores.map(se=>rows.filter(r=>r.setor===se&&short(r.tipo)===tp).length)}));
+  mkChart('cStack',{type:'bar',data:{labels:setores,datasets:ds},options:{
+    plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},
+    scales:{x:{stacked:true,grid:{display:false},ticks:{font:{size:9}}},y:{stacked:true,grid:{color:C.line},ticks:{stepSize:1}}},
+    maintainAspectRatio:false}});
+}
+
+let sortKey=null,sortAsc=true;
+document.querySelectorAll('#tDet th').forEach(th=>th.onclick=()=>{
+  const k=th.dataset.k; sortAsc=sortKey===k?!sortAsc:true; sortKey=k; refresh();
+});
+
+function refresh(){
+  let rows=filtered();
+  if(sortKey){rows=[...rows].sort((a,b)=>{
+    let x=a[sortKey],y=b[sortKey];
+    if(sortKey==='dia'){x=DIAORD.indexOf(x);y=DIAORD.indexOf(y);}
+    return (x>y?1:x<y?-1:0)*(sortAsc?1:-1);});}
+  renderKpis(filtered());
+  renderCharts(filtered());
+  renderRank(filtered());
+  renderTable(rows);
+}
+
+['fSetor','fTipo','fDia'].forEach(id=>$('#'+id).onchange=refresh);
+$('#fNome').oninput=refresh;
+$('#btnReset').onclick=()=>{['fSetor','fTipo','fDia'].forEach(id=>$('#'+id).value='');$('#fNome').value='';sortKey=null;refresh();};
+
+fillSelects(); renderAlert(); refresh();
+</script>
+</body>
+</html>
